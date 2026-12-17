@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zuhause</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f7a55">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zuhause">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 900px; padding: 16px; font: 16px/1.45 system-ui, sans-serif; background: #f2f6f4; color: #14221d; }
+  .box { background: #fff; border: 1px solid #d5e0db; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  label { display: block; margin-bottom: 8px; }
+  input, select { display: block; width: 100%; font: inherit; padding: 10px; border: 1px solid #d5e0db; border-radius: 8px; }
+  button { font: inherit; padding: 10px 14px; border: 0; border-radius: 8px; background: #0f7a55; color: #fff; }
+  button:disabled { opacity: .5; }
+  .seiten { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+  .links { flex: 1 1 220px; } .rechts { flex: 3 1 320px; min-width: 0; }
+  .zeit { display: flex; gap: 8px; } .zeit input, .zeit select { margin-bottom: 4px; }
+  meter { width: 100%; height: 28px; } #prozent { font-size: 2.2rem; font-weight: 700; }
+  .kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 8px 0; }
+  .tag { min-height: 58px; border: 1px solid #d5e0db; border-radius: 6px; padding: 2px; font-size: .75rem; }
+  .chip { color: #fff; border-radius: 4px; padding: 0 3px; margin-top: 2px; font-size: .65rem; overflow: hidden; white-space: nowrap; }
+  nav { display: flex; gap: 6px; margin-bottom: 12px; }
+  nav button { flex: 1; background: #d5e0db; color: #14221d; } nav button.an { background: #0f7a55; color: #fff; }
+  .fluss { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; align-items: center; }
+  .knoten { background: #fff; border: 2px solid #0f7a55; border-radius: 14px; padding: 10px 4px; }
+  .pfeil { font-weight: 700; color: #0f7a55; }
+  #akkumsg, #msg { color: #b3261e; }
+  .dunkel { background: #1c1c1c; color: #eee; border-radius: 14px; padding: 12px; }
+  .energie { width: 100%; max-width: 420px; display: block; margin: auto; } .dunkel { max-width: 560px; margin: 0 auto 10px; text-align: center; } .dunkel select { display: inline; width: auto; padding: 4px; } #zahnrad { display: block; margin: 0 0 8px auto; }
+  .zeile { border-bottom: 1px solid #d5e0db; padding: 8px 0; } .zeile input[type=checkbox] { display: inline; width: auto; }
+  .zeile input[type=color] { height: 40px; padding: 2px; }
+  .neben { display: flex; align-items: center; gap: 6px; } .neben svg { flex: 1; min-width: 0; }
+  .wahl { display: flex; flex-direction: column; gap: 6px; } .wahl button { padding: 8px; font-size: .85rem; background: #333; }
+  .wahl button.an { background: #0f7a55; }
+  #filter label { display: inline-block; margin-right: 10px; } #filter input { display: inline; width: auto; }
+  .farbwahl label { display: inline-block; color: #fff; padding: 6px 10px; border-radius: 8px; margin: 0 4px 6px 0; }
+  .farbwahl input { display: inline; width: auto; }
+  .adresse { font-size: .75rem; word-break: break-all; margin: 4px 0; }
+  .wahl { flex-direction: row; justify-content: space-between; margin: 8px 0; } .wahl span { display: flex; gap: 4px; }
+  #blaettern button { padding: 4px 12px; background: #333; } #wann { display: inline-block; min-width: 12em; }
+  .modus button { background: #d5e0db; color: #14221d; } .modus button.an { background: #0f7a55; color: #fff; }
+</style>
+</head>
+<body>
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>🏠 Zuhause</h1><button id="vollbild" title="Vollbild">⛶ Vollbild</button></div>
+<nav><button data-r="home" class="an">Home</button><button data-r="auto">E-Auto</button><button data-r="strom">Strom</button><button data-r="kalender">Kalender</button><button data-r="wetter">Wetter</button><button data-r="sonstiges">Sonstiges</button></nav>
+<section id="home">
+  <div class="homegrid">
+    <div class="box"><h2>🚗 Auto</h2><div id="hStatus" style="font-size:1.3rem;font-weight:700">Wird geladen …</div>
+      <p id="hAkku"></p><meter id="hBalken" min="0" max="100" value="0" style="width:100%"></meter><p id="hWallbox" class="adresse"></p></div>
+    <div class="box"><h2>🗑️ Müll</h2><div id="hMuell">Wird geladen …</div></div>
+    <div class="box" id="hWetter"><h2>🌤️ Wetter</h2><div id="hWetterInhalt">Wird geladen …</div></div>
+    <div id="hStrom"></div>
+  </div>
+</section>
+<section id="auto" hidden>
+<div class="box" id="status">Wird geladen …</div>
+<div class="seiten">
+<div class="links box">
+  <h2>🔋 Akku</h2>
+  <div id="prozent">– %</div>
+  <meter id="balken" min="0" max="100" low="20" high="50" optimum="100" value="0"></meter>
+  <p id="stand">Noch kein Stand eingetragen.</p>
+  <label>Neuer Stand in % <input id="neu" type="number" min="0" max="100" inputmode="numeric"></label>
+  <button id="akku">Akku speichern</button>
+  <p id="akkumsg"></p>
+  <h2>🔌 Wallbox</h2>
+  <p id="wallbox">Wird geladen …</p>
+  <div class="modus"><button data-m="manuell">Eingestellter Wert</button> <button data-m="ueberschuss">☀️ Überschuss</button></div>
+  <p id="ueinfo"></p>
+  <button data-w="start">▶ Starten</button> <button data-w="stop">⏸ Pause</button>
+  <label>Ladeleistung: <strong id="wattanzeige">11 kW</strong> <input id="watt" type="range" min="1380" max="11040" step="10" value="11040"></label>
+  <button data-w="strom">Leistung setzen</button>
+  <p id="wmsg"></p>
+</div>
+<div class="rechts">
+  
+  <div class="box">
+    <label>Wer? <select id="name"><option value="">Bitte wählen</option><option>Antonia</option><option>Annegret</option><option>Ludger</option><option>Bruno</option></select></label>
+    Von <div class="zeit"><input id="vonD" type="date"><select id="vonZ"></select></div>
+    Bis <div class="zeit"><input id="bisD" type="date"><select id="bisZ"></select></div>
+    <label>Ziel (optional) <input id="ziel" maxlength="60"></label>
+    <label><input id="woechentlich" type="checkbox" style="display:inline;width:auto"> Jede Woche wiederholen für
+      <select id="wochen" style="display:inline;width:auto"><option>4</option><option>8</option><option selected>12</option><option>26</option><option>52</option></select> Wochen</label>
+    <button id="go">Reservieren</button>
+    <p id="msg"></p>
+  </div>
+  <div class="box">
+    <button id="zurueck">‹</button> <strong id="monat"></strong> <button id="vor">›</button>
+    <div class="kal" id="kal"></div>
+  </div>
+  <h2>Kommende Reservierungen</h2>
+  <div id="list"></div>
+</div>
+</div>
+<div class="box"><h2>⚡ Ladeverlauf</h2><div id="verlauf">Wird geladen …</div></div>
+</section>
+<section id="strom" hidden>
+<div class="dunkel"><strong>Aktuelle Leistung</strong><svg viewBox="0 0 360 390" class="energie"><g fill="none" stroke-width="1.5"><path d="M192 113V150Q192 180 222 180H252" stroke="#f59300"/><path d="M168 113V150Q168 180 138 180H108" stroke="#8e7cc3"/><path d="M108 190H252" stroke="#4f8fc4"/><path d="M192 267V230Q192 200 222 200H252" stroke="#4db6ac"/><path d="M180 113V267" stroke="#d65f87"/><g stroke-width="3"><circle cx="180" cy="65" r="48" stroke="#f59300"/><circle cx="60" cy="190" r="48" stroke="#4f8fc4"/><circle cx="300" cy="190" r="48" stroke="#4f8fc4"/><circle cx="180" cy="315" r="48" stroke="#d65f87"/></g></g><circle id="ph" r="4.5" fill="#f59300" display="none"><animateMotion dur="2s" repeatCount="indefinite" path="M192 113V150Q192 180 222 180H252"/></circle><circle id="pn" r="4.5" fill="#8e7cc3" display="none"><animateMotion dur="2s" repeatCount="indefinite" path="M168 113V150Q168 180 138 180H108"/></circle><circle id="nh" r="4.5" fill="#4f8fc4" display="none"><animateMotion dur="2s" repeatCount="indefinite" path="M108 190H252"/></circle><circle id="bh" r="4.5" fill="#4db6ac" display="none"><animateMotion dur="2s" repeatCount="indefinite" path="M192 267V230Q192 200 222 200H252"/></circle><circle id="pb" r="4.5" fill="#d65f87" display="none"><animateMotion dur="2s" repeatCount="indefinite" path="M180 113V267"/></circle><g text-anchor="middle" fill="#eee" font-size="14"><text x="180" y="12">PV</text><text x="180" y="55" font-size="22">☀️</text><text id="jPv" x="180" y="88" fill="#eee">–</text><text x="60" y="170" font-size="20">⚡</text><text id="jEin" x="60" y="196" fill="#a593d6">–</text><text id="jBez" x="60" y="216" fill="#6aa9dc">–</text><text x="60" y="258">Netz</text><text x="300" y="182" font-size="22">🏠</text><text id="jHaus" x="300" y="212" fill="#eee">–</text><text x="300" y="258">Zuhause</text><text x="180" y="297" font-size="20">🔋</text><text id="jLad" x="180" y="321" fill="#e57399">–</text><text id="jEnt" x="180" y="340" fill="#4db6ac">–</text><text id="jInfo" x="180" y="382" fill="#eee">–</text></g><circle cx="300" cy="65" r="48" stroke="#2aa7c9" stroke-width="3" fill="none"/><path d="M300 142V113" stroke="#2aa7c9" stroke-width="1.5" fill="none"/><circle id="hc" r="4.5" fill="#2aa7c9" display="none"><animateMotion dur="1s" repeatCount="indefinite" path="M300 142V113"/></circle><g text-anchor="middle" fill="#eee" font-size="14"><text x="300" y="12">Auto</text><text x="300" y="55" font-size="22">🚗</text><text id="jAuto" x="300" y="88">–</text></g></svg><div id="sstand">Wird geladen …</div></div>
+<div class="dunkel"><strong>Energie</strong>  <div class="wahl"><span><button data-z="heute" class=an>Tag</button><button data-z="monat">Monat</button></span><span><button data-z="jahr">Jahr</button><button data-z="gesamt">Gesamt</button></span></div>
+<div id="blaettern"><button id="ezurueck">‹</button> <span id="wann">–</span> <button id="evor">›</button></div>
+<svg viewBox="0 0 360 390" class="energie"><g fill="none" stroke-width="1.5"><path d="M192 113V150Q192 180 222 180H252" stroke="#f59300"/><path d="M168 113V150Q168 180 138 180H108" stroke="#8e7cc3"/><path d="M108 190H252" stroke="#4f8fc4"/><path d="M192 267V230Q192 200 222 200H252" stroke="#4db6ac"/><path d="M180 113V267" stroke="#d65f87"/><g stroke-width="3"><circle cx="180" cy="65" r="48" stroke="#f59300"/><circle cx="60" cy="190" r="48" stroke="#4f8fc4"/><circle cx="300" cy="190" r="48" stroke="#4f8fc4"/><circle cx="180" cy="315" r="48" stroke="#d65f87"/></g></g><g text-anchor="middle" fill="#eee" font-size="14"><text x="180" y="12">PV</text><text x="180" y="55" font-size="22">☀️</text><text id="ePv" x="180" y="88" fill="#eee">–</text><text x="60" y="170" font-size="20">⚡</text><text id="eEin" x="60" y="196" fill="#a593d6">–</text><text id="eBez" x="60" y="216" fill="#6aa9dc">–</text><text x="60" y="258">Netz</text><text x="300" y="182" font-size="22">🏠</text><text id="eHaus" x="300" y="212" fill="#eee">–</text><text x="300" y="258">Zuhause</text><text x="180" y="297" font-size="20">🔋</text><text id="eLad" x="180" y="321" fill="#e57399">–</text><text id="eEnt" x="180" y="340" fill="#4db6ac">–</text><text id="eInfo" x="180" y="382" fill="#eee">–</text></g><circle cx="300" cy="65" r="48" stroke="#2aa7c9" stroke-width="3" fill="none"/><path d="M300 142V113" stroke="#2aa7c9" stroke-width="1.5" fill="none"/><g text-anchor="middle" fill="#eee" font-size="14"><text x="300" y="12">Auto</text><text x="300" y="55" font-size="22">🚗</text><text id="eAuto" x="300" y="88">–</text></g></svg><div id="efehler"></div></div>
+</section>
+<section id="sonstiges" hidden>
+  <div class="box">
+    <h2>🛒 Einkaufsliste</h2>
+    <label>Was fehlt? <input id="ektext" maxlength="80"></label>
+    <div class="farbwahl"><label style="background:#ef6c00"><input type="radio" name="ekwer" value="Antonia"> Antonia</label><label style="background:#7b1fa2"><input type="radio" name="ekwer" value="Annegret"> Annegret</label><label style="background:#1565c0"><input type="radio" name="ekwer" value="Ludger"> Ludger</label><label style="background:#795548"><input type="radio" name="ekwer" value="Bruno"> Bruno</label></div>
+    <button id="ekneu">Hinzufügen</button>
+    <p id="ekmsg"></p>
+    <div id="eklist">Wird geladen …</div>
+    <button id="ekaufraeumen">Erledigte löschen</button>
+  </div>
+</section>
+<section id="wetter" hidden>
+  <div class="box" id="wetteraktuell">Wird geladen …</div>
+  <div id="wettertage" class="wtage"></div>
+  <p id="wfehler"></p><p class="adresse">Wetterdaten: Open-Meteo.com, Emsbüren</p>
+</section>
+<section id="kalender" hidden>
+  <button id="zahnrad" title="Kalender einrichten">⚙️</button>
+  <div id="setup" class="box" hidden>
+    <h2>Kalender einrichten</h2>
+    <div id="pinfeld"><label>PIN <input id="pin" type="password"></label><button id="pinok">Weiter</button></div>
+    <div id="inhalt" hidden>
+    <label>iCal-Adresse oder Code zum Einbetten <input id="url" type="text" autocomplete="off"></label>
+    <div class="farbwahl"><label style="background:#ef6c00"><input type="radio" name="wer" value="Antonia"> Antonia</label><label style="background:#7b1fa2"><input type="radio" name="wer" value="Annegret"> Annegret</label><label style="background:#1565c0"><input type="radio" name="wer" value="Ludger"> Ludger</label><label style="background:#795548"><input type="radio" name="wer" value="Bruno"> Bruno</label><label style="background:#d32f2f"><input type="radio" name="wer" value="Musikzug"> Musikzug</label><label style="background:#2e7d32"><input type="radio" name="wer" value="Panik"> Panik</label><label style="background:#000000"><input type="radio" name="wer" value="Müll"> Müll</label></div>
+    <button id="neu2">Hinzufügen</button> <button id="oeffnen">Eingebundene anzeigen</button>
+    <div id="kliste"></div></div><p id="kmsg"></p>
+  </div>
+  <div class="seiten"><div class="rechts"><div class="box"><button id="mzurueck">‹</button> <strong id="mname"></strong> <button id="mvor">›</button>
+    <div id="filter"></div><div id="ferienhinweis" class="adresse"></div><div class="kal" id="mkal"></div><p id="kfehler"></p></div></div><div class="links box"><h2>🗑️ Müllabfuhr</h2><div id="muellliste">Wird geladen …</div></div></div>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+const f = t => new Date(t).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+const FARBEN = { Antonia: '#ef6c00', Annegret: '#7b1fa2', Ludger: '#1565c0', Bruno: '#795548' };
+let alle = [];
+const monat = new Date(); monat.setDate(1);
+
+for (const id of ['vonZ', 'bisZ']) {
+  for (let m = 0; m < 1440; m += 15) {
+    const t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    $(id).add(new Option(t, t));
+  }
+  $(id).value = '12:00';
+}
+
+function kalender() {
+  const j = monat.getFullYear(), m = monat.getMonth();
+  $('monat').textContent = monat.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const felder = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(t => el('strong', t));
+  for (let i = (monat.getDay() + 6) % 7; i > 0; i--) felder.push(el('div', ''));
+  for (let d = 1; d <= new Date(j, m + 1, 0).getDate(); d++) {
+    const start = new Date(j, m, d).getTime(), ende = new Date(j, m, d + 1).getTime();
+    const feld = el('div', d, 'tag');
+    alle.filter(r => r.von < ende && r.bis > start).forEach(r => {
+      const chip = el('div', r.name, 'chip');
+      chip.style.background = FARBEN[r.name] || '#555';
+      chip.title = r.name + ': ' + f(r.von) + ' – ' + f(r.bis);
+      chip.onclick = () => alert(chip.title);
+      feld.append(chip);
+    });
+    felder.push(feld);
+  }
+  $('kal').replaceChildren(...felder);
+}
+
+function zeigen(daten) {
+  alle = daten.liste;
+  if (daten.akku && !window.autoAkku) {
+    $('prozent').textContent = daten.akku.prozent + ' %';
+    $('balken').value = daten.akku.prozent;
+    $('stand').textContent = 'Letzte Aktualisierung: ' + f(daten.akku.zeit);
+  }
+  const kommend = alle.filter(r => r.bis > Date.now());
+  const jetzt = kommend.find(r => r.von <= Date.now());
+  $('status').textContent = jetzt ? '🔴 Belegt: ' + jetzt.name + ' bis ' + f(jetzt.bis) : '🟢 Das Auto ist gerade frei';
+  $('list').replaceChildren(...kommend.map(r => {
+    const box = el('div', '', 'box');
+    box.style.borderLeft = '8px solid ' + (FARBEN[r.name] || '#555');
+    const b = el('button', 'Stornieren');
+    b.onclick = async () => {
+      if (!confirm('Wirklich stornieren?')) return;
+      const alle = !!r.serie && confirm('Auch alle späteren Wochentermine dieser Serie stornieren?\nOK = ja, Abbrechen = nur diesen Termin');
+      const pin = await pinFragen();
+      if (pin !== null) server().stornieren(pin, r.id, alle);
+    };
+    box.append(el('strong', r.name), el('div', f(r.von) + ' – ' + f(r.bis)), el('p', (r.serie ? '🔁 wöchentlich · ' : '') + (r.ziel || '')), b);
+    return box;
+  }));
+  if (!kommend.length) $('list').textContent = 'Noch nichts reserviert.';
+  kalender();
+}
+
+function server(feld = 'msg') {
+  const fertig = () => { $('go').disabled = $('akku').disabled = false; };
+  return google.script.run
+    .withSuccessHandler(daten => { fertig(); zeigen(daten); })
+    .withFailureHandler(e => { fertig(); $(feld).textContent = e.message; });
+}
+
+const zeit = p => Date.parse($(p + 'D').value + 'T' + $(p + 'Z').value) || 0;
+$('go').onclick = () => {
+  $('msg').textContent = '';
+  $('go').disabled = true;
+  server().reservieren($('name').value, zeit('von'), zeit('bis'), $('ziel').value.trim(), $('woechentlich').checked ? Number($('wochen').value) : 1);
+};
+$('akku').onclick = () => {
+  $('akkumsg').textContent = '';
+  if ($('neu').value === '') return $('akkumsg').textContent = 'Bitte eine Zahl eingeben.';
+  $('akku').disabled = true;
+  server('akkumsg').akkuSpeichern(Number($('neu').value));
+  $('neu').value = '';
+};
+$('zurueck').onclick = () => { monat.setMonth(monat.getMonth() - 1); kalender(); };
+$('vor').onclick = () => { monat.setMonth(monat.getMonth() + 1); kalender(); };
+
+server().laden();
+setInterval(() => server().laden(), 60000);
+</script>
+<script>
+const watt = w => w >= 1000 ? (w / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' kW' : Math.round(w) + ' W';
+
+const kwh = w => w.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' kWh';
+const zeige = (id, an) => $(id).setAttribute('display', an ? 'inline' : 'none');
+
+function ladeStrom() {
+  google.script.run.withSuccessHandler(s => {
+    const ein = s.einspeisung && s.netz > 20, laedt = s.laedt && s.speicher > 20, entl = !s.laedt && s.speicher > 20;
+    zeige('ph', s.pv > 0); zeige('pn', ein && s.pv > 0); zeige('nh', !s.einspeisung && s.netz > 20); zeige('bh', entl); zeige('pb', laedt);
+    $('jPv').textContent = watt(s.pv); $('jHaus').textContent = watt(s.haus);
+    $('jEin').textContent = '← ' + watt(ein ? s.netz : 0); $('jBez').textContent = '→ ' + watt(s.einspeisung ? 0 : s.netz);
+    $('jLad').textContent = '↓ ' + watt(laedt ? s.speicher : 0); $('jEnt').textContent = '↑ ' + watt(entl ? s.speicher : 0);
+    $('jInfo').textContent = s.soc === null ? 'Batterie: noch nicht da' : 'Batterie ' + s.soc + ' % · ' + watt(s.speicher) + (laedt ? ' lädt' : entl ? ' entlädt' : '');
+    $('sstand').textContent = 'Stand: ' + f(s.zeit);
+  }).withFailureHandler(e => { $('sstand').textContent = e.message; }).strom();
+}
+
+let art = 'heute', wahl = new Date();
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+
+function titel(seit) {
+  $('wann').textContent = art === 'heute' ? wahl.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
+    : art === 'monat' ? wahl.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+    : art === 'jahr' ? 'Jahr ' + wahl.getFullYear() : 'Gesamt' + (seit ? ' seit ' + seit : '');
+  $('ezurueck').hidden = $('evor').hidden = art === 'gesamt';
+  const jetzt = new Date();
+  $('evor').disabled = art === 'jahr' ? wahl.getFullYear() >= jetzt.getFullYear()
+    : art === 'monat' ? iso(wahl).slice(0, 7) >= iso(jetzt).slice(0, 7) : iso(wahl) >= iso(jetzt);
+}
+
+function leeren() {
+  ['Pv', 'Haus', 'Ein', 'Bez', 'Lad', 'Ent', 'Auto'].forEach(i => $('e' + i).textContent = '…');
+  $('efehler').textContent = '';
+  titel();
+  ladeEnergie();
+}
+
+function blaettern(richtung) {
+  const j = wahl.getFullYear(), m = wahl.getMonth();
+  wahl = art === 'heute' ? new Date(j, m, wahl.getDate() + richtung)
+    : art === 'monat' ? new Date(j, m + richtung, 1) : new Date(j + richtung, 0, 1);
+  if (wahl > new Date()) wahl = new Date();
+  leeren();
+}
+$('ezurueck').onclick = () => blaettern(-1);
+$('evor').onclick = () => blaettern(1);
+
+function ladeEnergie() {
+  const gewaehlt = art, datum = iso(wahl);
+  google.script.run.withSuccessHandler(v => {
+    if (gewaehlt === art && datum === iso(wahl)) $('eAuto').textContent = kwh(v.kwh);
+  }).withFailureHandler(() => { $('eAuto').textContent = '–'; }).wallboxEnergie(gewaehlt, datum);
+  google.script.run.withSuccessHandler(w => {
+    if (gewaehlt !== art || datum !== iso(wahl)) return;
+    $('ePv').textContent = kwh(w.pv); $('eHaus').textContent = kwh(w.haus);
+    $('eEin').textContent = '← ' + kwh(w.einspeisung); $('eBez').textContent = '→ ' + kwh(w.bezug);
+    $('eLad').textContent = '↓ ' + kwh(w.laden); $('eEnt').textContent = '↑ ' + kwh(w.entladen);
+    $('eInfo').textContent = 'Batterie';
+    titel(w.seit);
+    $('efehler').textContent = '';
+  }).withFailureHandler(e => { $('efehler').textContent = e.message; }).energie(gewaehlt, datum);
+}
+document.querySelectorAll('.wahl button').forEach(b => b.onclick = () => {
+  art = b.dataset.z;
+  wahl = new Date();
+  document.querySelectorAll('.wahl button').forEach(x => x.classList.toggle('an', x === b));
+  leeren();
+});
+titel();
+ladeEnergie(); setInterval(ladeEnergie, 300000);
+
+const GRUPPEN = { ...FARBEN, Musikzug: '#d32f2f', Panik: '#2e7d32', 'Müll': '#000000', Ferien: '#b58900' };
+let ferienListe = [];
+let versteckt = [];
+try { versteckt = JSON.parse(localStorage.getItem('versteckt')) || []; } catch (e) {}
+$('filter').replaceChildren(...Object.keys(GRUPPEN).filter(n => n !== 'Müll').map(n => {
+  const l = el('label', ''), c = el('input', '');
+  c.type = 'checkbox'; c.checked = !versteckt.includes(n); c.style.accentColor = GRUPPEN[n];
+  c.onchange = () => {
+    versteckt = c.checked ? versteckt.filter(x => x !== n) : versteckt.concat(n);
+    try { localStorage.setItem('versteckt', JSON.stringify(versteckt)); } catch (e) {}
+    ladeTermine();
+  };
+  const name = el('strong', ' ' + n); name.style.color = GRUPPEN[n];
+  l.append(c, name);
+  return l;
+}));
+
+const kmonat = new Date(); kmonat.setDate(1);
+const monatsSpeicher = {};
+function vorladen(j, m) { // Nachbarmonate im Hintergrund laden, damit das Blättern sofort geht
+  const d = new Date(j, m, 1), key = d.getFullYear() + '-' + d.getMonth();
+  if (!monatsSpeicher[key]) google.script.run.withSuccessHandler(l => { monatsSpeicher[key] = l; }).termine(d.getFullYear(), d.getMonth());
+}
+function ladeTermine() {
+  const j = kmonat.getFullYear(), m = kmonat.getMonth();
+  $('mname').textContent = kmonat.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const ersterTag = j + '-' + String(m + 1).padStart(2, '0') + '-01', letzterTag = j + '-' + String(m + 1).padStart(2, '0') + '-31';
+  const kurz = s => s.slice(8) + '.' + s.slice(5, 7) + '.';
+  $('ferienhinweis').textContent = versteckt.includes('Ferien') ? '' : ferienListe.filter(f => f.von <= letzterTag && f.bis >= ersterTag)
+    .map(f => '🏖️ ' + f.name + ': ' + kurz(f.von) + ' – ' + kurz(f.bis)).join('  ·  ');
+  const zeichnen = liste => {
+    if (j !== kmonat.getFullYear() || m !== kmonat.getMonth()) return;
+    const felder = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(t => el('strong', t));
+    for (let i = (new Date(j, m, 1).getDay() + 6) % 7; i > 0; i--) felder.push(el('div', ''));
+    for (let d = 1; d <= new Date(j, m + 1, 0).getDate(); d++) {
+      const feld = el('div', d, 'tag'), start = new Date(j, m, d).getTime(), ende = new Date(j, m, d + 1).getTime();
+      const tagIso = j + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      if (!versteckt.includes('Ferien') && ferienListe.some(f => f.von <= tagIso && tagIso <= f.bis)) feld.style.background = '#fff3cd';
+      const termineHeute = liste.filter(t => t.von < ende && t.bis > start && !versteckt.includes(t.kalender));
+      termineHeute.forEach(t => {
+        const chip = el('div', t.titel, 'chip');
+        chip.style.background = t.farbe;
+        feld.append(chip);
+      });
+      feld.style.cursor = 'pointer';
+      feld.onclick = () => tagZeigen(new Date(j, m, d), termineHeute);
+      felder.push(feld);
+    }
+    $('mkal').replaceChildren(...felder);
+  };
+  const key = j + '-' + m;
+  zeichnen(monatsSpeicher[key] || []); // sofort den letzten Stand zeigen
+  google.script.run.withSuccessHandler(l => { monatsSpeicher[key] = l; $('kfehler').textContent = ''; zeichnen(l); vorladen(j, m + 1); vorladen(j, m - 1); })
+    .withFailureHandler(e => { $('kfehler').textContent = e.message; }).termine(j, m);
+}
+$('mzurueck').onclick = () => { kmonat.setMonth(kmonat.getMonth() - 1); ladeTermine(); };
+$('mvor').onclick = () => { kmonat.setMonth(kmonat.getMonth() + 1); ladeTermine(); };
+
+function kalenderZeigen(liste) {
+  $('kmsg').textContent = liste.length ? '' : 'Noch keine Kalender eingebunden.';
+  $('kliste').replaceChildren(...liste.map((k, nr) => {
+    const z = el('div', k.wer + ' ', 'zeile'), b = el('button', 'Entfernen');
+    z.style.borderLeft = '8px solid ' + (GRUPPEN[k.wer] || '#777'); z.style.paddingLeft = '8px';
+    b.onclick = () => mitPin(l => { kalenderZeigen(l); ladeTermine(); }).kalenderLoeschen($('pin').value, nr);
+    z.append(b);
+    return z;
+  }));
+}
+function mitPin(erfolg) {
+  $('kmsg').textContent = 'Bitte warten …';
+  return google.script.run.withSuccessHandler(erfolg).withFailureHandler(e => { $('kmsg').textContent = e.message; });
+}
+$('zahnrad').onclick = () => { // beim Schließen wird wieder gesperrt
+  $('setup').hidden = !$('setup').hidden;
+  $('inhalt').hidden = true; $('pinfeld').hidden = false; $('pin').value = ''; $('kmsg').textContent = '';
+};
+$('pinok').onclick = () => mitPin(l => { $('pinfeld').hidden = true; $('inhalt').hidden = false; kalenderZeigen(l); }).kalenderListe($('pin').value);
+$('oeffnen').onclick = () => mitPin(kalenderZeigen).kalenderListe($('pin').value);
+$('neu2').onclick = () => mitPin(l => { $('url').value = ''; kalenderZeigen(l); ladeTermine(); })
+  .kalenderNeu($('pin').value, $('url').value, (document.querySelector('input[name=wer]:checked') || {}).value || '');
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('an', x === b));
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== b.dataset.r);
+});
+ladeStrom(); ladeTermine();
+setInterval(ladeStrom, 30000); setInterval(ladeTermine, 300000);
+</script>
+<dialog id="popup">
+  <div class="pkopf"><button id="pzurueck">‹</button><strong id="ptitel"></strong><button id="pvor">›</button></div>
+  <div id="pgitter"></div>
+  <button id="pzu">Abbrechen</button>
+</dialog>
+<style>
+  #popup { border: 0; border-radius: 14px; padding: 12px; width: min(92vw, 320px); }
+  #popup::backdrop { background: rgba(0,0,0,.5); }
+  .pkopf { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #pgitter { display: grid; gap: 4px; margin-bottom: 10px; text-align: center; }
+  #pgitter button { padding: 8px 0; background: #e3ece8; color: #14221d; }
+  #pgitter button.an { background: #0f7a55; color: #fff; }
+  #wann, #mname, #monat { cursor: pointer; } #wann::after, #mname::after, #monat::after { content: ' ▾'; }
+  .datum { display: block; width: 100%; margin-bottom: 4px; background: #e3ece8; color: #14221d; }
+</style>
+<script>
+// art: 'tag', 'monat' oder 'jahr'
+function waehlen(art, datum, fertig, min, max) {
+  let blick = new Date(datum);
+  const zahl = d => art === 'jahr' ? d.getFullYear() : art === 'monat' ? d.getFullYear() * 12 + d.getMonth()
+    : new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const knopf = (text, d) => {
+    const b = el('button', text, zahl(d) === zahl(datum) ? 'an' : '');
+    b.disabled = (min && zahl(d) < zahl(min)) || (max && zahl(d) > zahl(max));
+    b.onclick = () => { $('popup').close(); fertig(d); };
+    return b;
+  };
+  const zeichnen = () => {
+    const j = blick.getFullYear(), m = blick.getMonth(), felder = [];
+    $('pgitter').style.gridTemplateColumns = 'repeat(' + (art === 'tag' ? 7 : 3) + ', 1fr)';
+    $('ptitel').textContent = art === 'tag' ? blick.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : art === 'monat' ? j : 'Jahr wählen';
+    $('pzurueck').hidden = $('pvor').hidden = art === 'jahr';
+    if (art === 'tag') {
+      ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach(t => felder.push(el('strong', t)));
+      for (let i = (new Date(j, m, 1).getDay() + 6) % 7; i > 0; i--) felder.push(el('div', ''));
+      for (let d = 1; d <= new Date(j, m + 1, 0).getDate(); d++) felder.push(knopf(d, new Date(j, m, d)));
+    } else if (art === 'monat') {
+      for (let i = 0; i < 12; i++) felder.push(knopf(new Date(j, i, 1).toLocaleDateString('de-DE', { month: 'short' }), new Date(j, i, 1)));
+    } else {
+      for (let i = 2020; i <= (max ? max.getFullYear() : new Date().getFullYear() + 2); i++) felder.push(knopf(i, new Date(i, 0, 1)));
+    }
+    $('pgitter').replaceChildren(...felder);
+  };
+  const schritt = r => { blick = art === 'tag' ? new Date(blick.getFullYear(), blick.getMonth() + r, 1) : new Date(blick.getFullYear() + r, 0, 1); zeichnen(); };
+  $('pzurueck').onclick = () => schritt(-1);
+  $('pvor').onclick = () => schritt(1);
+  $('pzu').onclick = () => $('popup').close();
+  zeichnen();
+  $('popup').showModal();
+}
+
+// Dashboard
+$('wann').onclick = () => {
+  if (art !== 'gesamt') waehlen(art === 'heute' ? 'tag' : art, wahl, d => { wahl = d; leeren(); }, null, new Date());
+};
+// Kalender und E-Auto-Monatsansicht
+$('mname').onclick = () => waehlen('monat', kmonat, d => { kmonat.setTime(d.getTime()); ladeTermine(); });
+$('monat').onclick = () => waehlen('monat', monat, d => { monat.setTime(d.getTime()); kalender(); });
+
+// E-Auto: Von und Bis im Fenster wählen
+const text = d => d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+const knoepfe = {};
+function setzen(id, d) {
+  $(id).value = iso(d);
+  knoepfe[id].textContent = '📅 ' + text(d);
+}
+['vonD', 'bisD'].forEach(id => {
+  const b = knoepfe[id] = el('button', '📅 Datum wählen', 'datum');
+  $(id).style.display = 'none';
+  $(id).before(b);
+  b.onclick = () => waehlen('tag', $(id).value ? new Date($(id).value + 'T00:00') : new Date(), d => {
+    setzen(id, d);
+    if (id === 'vonD' && (!$('bisD').value || $('bisD').value < $('vonD').value)) setzen('bisD', d);
+  }, new Date());
+});
+</script>
+<dialog id="tagfenster"><strong id="tagtitel"></strong><div id="tagliste"></div><button id="tagzu">Schließen</button></dialog>
+<style>
+  #tagfenster { border: 0; border-radius: 14px; padding: 14px; width: min(92vw, 360px); max-height: 80vh; }
+  #tagfenster::backdrop { background: rgba(0,0,0,.5); }
+  #tagliste { margin: 10px 0; } #tagliste > div { padding: 6px 8px; margin-bottom: 6px; background: #f2f6f4; color: #14221d; }
+</style>
+<script>
+function tagZeigen(tag, liste) {
+  const start = tag.getTime(), ende = new Date(tag.getFullYear(), tag.getMonth(), tag.getDate() + 1).getTime();
+  const uhr = t => new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  $('tagtitel').textContent = tag.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('tagliste').replaceChildren(...liste.map(t => {
+    // Bei mehrtägigen Terminen steht statt der Uhrzeit "ab" bzw. "bis"
+    const wann = t.ganz || (t.von <= start && t.bis >= ende) ? 'ganztägig'
+      : t.von < start ? 'bis ' + uhr(t.bis) : t.bis > ende ? 'ab ' + uhr(t.von) : uhr(t.von) + ' – ' + uhr(t.bis);
+    const z = el('div', '');
+    z.style.borderLeft = '8px solid ' + t.farbe;
+    z.append(el('strong', t.titel), el('div', wann + ' · ' + t.kalender));
+    return z;
+  }));
+  if (!liste.length) $('tagliste').textContent = 'Keine Termine an diesem Tag.';
+  $('tagfenster').showModal();
+}
+$('tagzu').onclick = () => $('tagfenster').close();
+</script>
+<script>
+function ladeWallbox() {
+  google.script.run.withSuccessHandler(w => {
+    const zahl = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+    $('jAuto').textContent = watt(w.kw * 1000); zeige('hc', w.kw > 0);
+    document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('an', b.dataset.m === w.modus));
+    $('ueinfo').textContent = w.modus === 'ueberschuss' ? 'Überschussladen aktiv. ' + (w.info || 'Wartet auf den ersten Wert …') : '';
+    $('wallbox').textContent = w.status + ' · ' + zahl(w.kw) + ' kW · ' + zahl(w.kwh) + ' kWh in diesem Ladevorgang (Stand ' + f(w.zeit) + ')';
+  }).withFailureHandler(e => { $('wallbox').textContent = e.message; }).wallbox();
+}
+// bis 3,68 kW lädt die Wallbox einphasig, darüber dreiphasig (wie auf dem Server)
+$('watt').oninput = () => {
+  const w = Number($('watt').value), ein = w <= 3680;
+  const a = Math.min(16, Math.max(6, Math.round(w / (ein ? 230 : 690) * 10) / 10));
+  $('wattanzeige').textContent = (a * (ein ? 230 : 690) / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kW (' + (ein ? '1' : '3') + '-phasig)';
+};
+$('watt').oninput();
+document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
+  $('wmsg').textContent = 'Wird gesendet …';
+  google.script.run
+    .withSuccessHandler(() => { $('wmsg').textContent = 'Befehl gesendet.'; setTimeout(ladeWallbox, 8000); })
+    .withFailureHandler(e => { $('wmsg').textContent = e.message; })
+    .wallboxSteuern(b.dataset.w, Number($('watt').value));
+});
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () =>
+  google.script.run.withSuccessHandler(ladeWallbox).withFailureHandler(e => { $('wmsg').textContent = e.message; }).modusSetzen(b.dataset.m));
+ladeWallbox(); setInterval(ladeWallbox, 60000);
+</script>
+<script>
+const WETTER = { 0: ['☀️', 'Klar'], 1: ['🌤️', 'Überwiegend klar'], 2: ['⛅', 'Teils bewölkt'], 3: ['☁️', 'Bedeckt'], 45: ['🌫️', 'Nebel'], 48: ['🌫️', 'Reifnebel'],
+  51: ['🌦️', 'Leichter Nieselregen'], 53: ['🌦️', 'Nieselregen'], 55: ['🌧️', 'Starker Nieselregen'], 56: ['🌧️', 'Gefrierender Nieselregen'], 57: ['🌧️', 'Gefrierender Nieselregen'],
+  61: ['🌧️', 'Leichter Regen'], 63: ['🌧️', 'Regen'], 65: ['🌧️', 'Starker Regen'], 66: ['🌧️', 'Gefrierender Regen'], 67: ['🌧️', 'Gefrierender Regen'],
+  71: ['🌨️', 'Leichter Schnee'], 73: ['🌨️', 'Schnee'], 75: ['❄️', 'Starker Schnee'], 77: ['🌨️', 'Schneegriesel'],
+  80: ['🌦️', 'Regenschauer'], 81: ['🌧️', 'Regenschauer'], 82: ['⛈️', 'Starke Schauer'], 85: ['🌨️', 'Schneeschauer'], 86: ['🌨️', 'Starke Schneeschauer'],
+  95: ['⛈️', 'Gewitter'], 96: ['⛈️', 'Gewitter mit Hagel'], 99: ['⛈️', 'Gewitter mit Hagel'] };
+const wm = c => WETTER[c] || ['❔', 'Unbekannt'];
+const zahl1 = n => n === null || n === undefined ? '–' : Math.round(n);
+
+function ladeWetter() {
+  google.script.run.withSuccessHandler(w => {
+    const c = w.current, [sym, text] = wm(c.weather_code);
+    $('wetteraktuell').replaceChildren(el('div', sym + ' ' + zahl1(c.temperature_2m) + ' °C'), el('strong', text),
+      el('div', 'Gefühlt ' + zahl1(c.apparent_temperature) + ' °C · Wind ' + zahl1(c.wind_speed_10m) + ' km/h · Luftfeuchte ' + zahl1(c.relative_humidity_2m) + ' % · Regen jetzt ' + c.precipitation + ' mm'));
+    $('wetteraktuell').firstChild.style.fontSize = '2rem';
+    const d = w.daily;
+    letztesWetter = w;
+    homeWetter(w);
+    $('wettertage').replaceChildren(...d.time.map((t, i) => {
+      const kachel = el('div', '', 'wtag');
+      const tag = i === 0 ? 'Heute' : new Date(t + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short' });
+      const p = d.precipitation_probability_max[i], mm = Math.round((d.precipitation_sum[i] || 0) * 10) / 10;
+      const regen = el('div', '💧 ' + (p == null ? '' : p + ' %') + (mm > 0 ? (p == null ? '' : ' · ') + mm + ' mm' : ''), 'regen');
+      kachel.append(el('strong', tag), el('div', new Date(t + 'T12:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }), 'adresse'),
+        el('div', wm(d.weather_code[i])[0], 'sym'), el('div', zahl1(d.temperature_2m_max[i]) + '° ' + zahl1(d.temperature_2m_min[i]) + '°'), regen);
+      kachel.onclick = () => stunden(i);
+      return kachel;
+    }));
+    $('wfehler').textContent = '';
+  }).withFailureHandler(e => { $('wfehler').textContent = e.message; }).wetter();
+}
+
+function ladeMuell() {
+  google.script.run.withSuccessHandler(liste => {
+    const heute = new Date(), null0 = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate()).getTime();
+    $('muellliste').replaceChildren(...liste.map(m => {
+      const d = new Date(m.von), tage = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - null0) / 86400000);
+      const z = el('div', '', 'zeile');
+      z.append(el('strong', m.titel), el('div', d.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit' }) + ' · '
+        + (tage === 0 ? 'heute' : tage === 1 ? 'morgen' : 'in ' + tage + ' Tagen')));
+      return z;
+    }));
+    if (!liste.length) $('muellliste').textContent = 'Keine Abholtermine gefunden. Bindet den Müllkalender im ⚙️ mit „Müll“ ein.';
+  }).withFailureHandler(e => { $('muellliste').textContent = e.message; }).muell();
+}
+ladeWetter(); ladeMuell();
+setInterval(ladeWetter, 1800000); setInterval(ladeMuell, 1800000);
+</script>
+<dialog id="wetterfenster"><strong id="wtitel"></strong><div id="wstunden"></div><button id="wzu">Schließen</button></dialog>
+<style>
+  .wtage { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .wtag { display: grid; grid-template-columns: 3em 3.4em 2em 1fr auto; gap: 8px; align-items: center; background: #fff; border: 1px solid #d5e0db; border-radius: 12px; padding: 8px 12px; cursor: pointer; }
+  .wtag .adresse { margin: 0; } .wtag .sym { font-size: 1.5rem; } .wtag .regen { font-size: .8rem; color: #1565c0; white-space: nowrap; }
+  #wetterfenster { border: 0; border-radius: 14px; padding: 14px; width: min(92vw, 420px); max-height: 85vh; }
+  #wetterfenster::backdrop { background: rgba(0,0,0,.5); }
+  #wstunden { margin: 10px 0; overflow-y: auto; max-height: 60vh; }
+  .stunde { display: grid; grid-template-columns: 3.2em 2em 3.2em 1fr; gap: 6px; align-items: center; padding: 5px 0; border-bottom: 1px solid #d5e0db; font-size: .9rem; }
+</style>
+<script>
+let letztesWetter = null;
+function stunden(tag) {
+  const h = letztesWetter.hourly, d = letztesWetter.daily.time[tag];
+  $('wtitel').textContent = new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const zeilen = [];
+  for (let i = tag * 24; i < tag * 24 + 24 && i < h.time.length; i++) {
+    const z = el('div', '', 'stunde'), p = h.precipitation_probability[i], mm = h.precipitation[i] || 0;
+    z.append(el('strong', h.time[i].slice(11, 16)), el('span', wm(h.weather_code[i])[0]), el('span', zahl1(h.temperature_2m[i]) + ' °C'),
+      el('span', (mm > 0 ? '💧 ' + mm + ' mm' : 'trocken') + (p == null ? '' : ' · ' + p + ' %') + ' · ' + zahl1(h.wind_speed_10m[i]) + ' km/h'));
+    zeilen.push(z);
+  }
+  $('wstunden').replaceChildren(...zeilen);
+  $('wetterfenster').showModal();
+}
+$('wzu').onclick = () => $('wetterfenster').close();
+</script>
+<script>
+google.script.run.withSuccessHandler(l => { ferienListe = l; ladeTermine(); }).ferien();
+
+function ladeVerlauf() {
+  google.script.run.withSuccessHandler(liste => {
+    const std = ms => Math.floor(ms / 3600000) + ':' + String(Math.round(ms % 3600000 / 60000)).padStart(2, '0') + ' h';
+    const rund = n => (Math.round(n * 10) / 10).toLocaleString('de-DE');
+    const grenze = Date.now() - 30 * 86400000, summe = liste.filter(s => s.von > grenze).reduce((a, s) => a + s.kwh, 0);
+    const zeilen = liste.slice(0, 20).map(s => {
+      const z = el('div', '', 'zeile');
+      z.append(el('strong', new Date(s.von).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' · ' + rund(s.kwh) + ' kWh' + (s.wer ? ' · ' + s.wer : '')),
+        el('div', new Date(s.von).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' – ' + new Date(s.bis).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' (' + std(s.bis - s.von) + ')', 'adresse'));
+      return z;
+    });
+    // Säulendiagramm: kWh pro Tag der letzten 30 Tage, farbig nach Person
+    const tage = 30, null0 = new Date(); null0.setHours(0, 0, 0, 0);
+    const spalten = Array.from({ length: tage }, (_, i) => ({ tag: new Date(null0.getFullYear(), null0.getMonth(), null0.getDate() - (tage - 1 - i)), teile: {} }));
+    liste.forEach(s => {
+      const d = new Date(s.von); d.setHours(0, 0, 0, 0);
+      const i = Math.round((d - spalten[0].tag) / 86400000), k = s.wer || 'Sonstige';
+      if (i >= 0 && i < tage) spalten[i].teile[k] = (spalten[i].teile[k] || 0) + s.kwh;
+    });
+    const hoechst = Math.max(5, Math.ceil(Math.max(...spalten.map(c => Object.values(c.teile).reduce((a, b) => a + b, 0))) / 5) * 5);
+    const links = 28, breite = 360 - links - 4, oben = 8, hoehe = 120, schritt = breite / tage;
+    let svg = '<svg viewBox="0 0 360 150" style="width:100%">';
+    [0, 0.5, 1].forEach(a => {
+      const y = oben + hoehe - a * hoehe;
+      svg += '<line x1="' + links + '" x2="356" y1="' + y + '" y2="' + y + '" stroke="#d5e0db"/><text x="' + (links - 3) + '" y="' + (y + 3) + '" font-size="9" text-anchor="end" fill="#5d6f68">' + rund(a * hoechst) + '</text>';
+    });
+    const namen = {};
+    spalten.forEach((c, i) => {
+      let unten = oben + hoehe;
+      Object.keys(c.teile).forEach(k => {
+        const hh = c.teile[k] / hoechst * hoehe; unten -= hh; namen[k] = true;
+        svg += '<rect x="' + (links + i * schritt + 1) + '" y="' + unten + '" width="' + (schritt - 2) + '" height="' + hh + '" rx="1" fill="' + (FARBEN[k] || '#888') + '"/>';
+      });
+      if (i % 5 === 0 || i === tage - 1) svg += '<text x="' + (links + i * schritt + schritt / 2) + '" y="' + (oben + hoehe + 12) + '" font-size="8" text-anchor="middle" fill="#5d6f68">' + String(c.tag.getDate()).padStart(2, '0') + '.' + String(c.tag.getMonth() + 1).padStart(2, '0') + '.</text>';
+    });
+    svg += '</svg>';
+    const diagramm = el('div', '');
+    diagramm.innerHTML = svg; // nur Zahlen und feste Farben, keine Namen aus der Tabelle
+    const legende = el('div', '', 'adresse');
+    Object.keys(namen).forEach(k => { const p = el('span', '■ ' + k + '  '); p.style.color = FARBEN[k] || '#888'; legende.append(p); });
+    $('verlauf').replaceChildren(el('p', 'Letzte 30 Tage: ' + rund(summe) + ' kWh'), el('strong', 'kWh pro Tag'), diagramm, legende, ...zeilen);
+    if (!liste.length) $('verlauf').textContent = 'Noch keine Ladevorgänge gefunden.';
+  }).withFailureHandler(e => { $('verlauf').textContent = e.message; }).ladeverlauf();
+}
+ladeVerlauf(); setInterval(ladeVerlauf, 600000);
+</script>
+<script>
+try { const n = localStorage.getItem('ekname'); if (n) document.querySelectorAll('input[name=ekwer]').forEach(r => r.checked = r.value === n); } catch (e) {}
+
+function zeigeEinkauf(liste) {
+  const zeile = e => {
+    const z = el('div', '', 'zeile'), box = el('input', ''), text = el('span', ' ' + e.text + ' '), wer = el('strong', e.wer), x = el('button', '✕');
+    box.type = 'checkbox'; box.checked = e.erledigt;
+    box.onchange = () => ek().einkaufAbhaken(e.id, box.checked);
+    x.onclick = () => ek().einkaufLoeschen(e.id);
+    x.style.cssText = 'float:right;background:none;color:#b3261e;padding:0 6px';
+    wer.style.color = FARBEN[e.wer] || '#555';
+    if (e.erledigt) { text.style.textDecoration = 'line-through'; z.style.opacity = '.55'; }
+    z.append(x, box, text, wer);
+    return z;
+  };
+  $('eklist').replaceChildren(...liste.filter(e => !e.erledigt).concat(liste.filter(e => e.erledigt)).map(zeile));
+  if (!liste.length) $('eklist').textContent = 'Die Liste ist leer.';
+}
+function ek() {
+  return google.script.run.withSuccessHandler(l => { $('ekmsg').textContent = ''; zeigeEinkauf(l); })
+    .withFailureHandler(e => { $('ekmsg').textContent = e.message; });
+}
+$('ekneu').onclick = () => {
+  const wer = (document.querySelector('input[name=ekwer]:checked') || {}).value || '';
+  if (wer) { try { localStorage.setItem('ekname', wer); } catch (e) {} }
+  ek().einkaufNeu($('ektext').value, wer);
+  if (wer && $('ektext').value.trim()) $('ektext').value = '';
+};
+$('ekaufraeumen').onclick = () => { if (confirm('Alle abgehakten Einträge löschen?')) ek().einkaufAufraeumen(); };
+ek().einkaufLaden(); setInterval(() => ek().einkaufLaden(), 60000);
+</script>
+<style>
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { padding: 10px; overflow-wrap: anywhere; }
+  svg, img { max-width: 100%; }
+  nav { flex-wrap: wrap; gap: 4px; } nav button { flex: 1 1 auto; min-width: 0; padding: 9px 8px; font-size: .85rem; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  button { overflow-wrap: normal; }
+  .seiten > * { min-width: 0; }
+  .wahl { flex-wrap: wrap; } .wahl span { flex-wrap: wrap; }
+  .kal { gap: 1px; } .tag { min-width: 0; overflow: hidden; padding: 1px; font-size: .7rem; min-height: 52px; }
+  .chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .58rem; padding: 0 2px; }
+  .box { padding: 10px; } .zeit input, .zeit select { min-width: 0; }
+  .wtag { grid-template-columns: 2.6em 3em 1.6em 1fr auto; gap: 5px; padding: 8px; font-size: .85rem; }
+  .stunde { grid-template-columns: 2.8em 1.6em 3em 1fr; font-size: .8rem; }
+</style>
+<dialog id="pindialog"><label>PIN zum Stornieren <input id="pinfeld2" type="password" inputmode="numeric" autocomplete="off"></label>
+  <button id="pinok2">OK</button> <button id="pinabbruch">Abbrechen</button></dialog>
+<script>
+function pinFragen() {
+  return new Promise(fertig => {
+    const d = $('pindialog');
+    $('pinfeld2').value = '';
+    const zu = wert => { d.close(); fertig(wert); };
+    $('pinok2').onclick = () => zu($('pinfeld2').value);
+    $('pinabbruch').onclick = () => zu(null);
+    d.oncancel = () => fertig(null);
+    d.showModal();
+  });
+}
+</script>
+<script>
+// Beim Tageswechsel alles auf den neuen Tag stellen (Dashboard, Kalender, Müll, Wetter), ohne die Seite neu zu laden
+let aktuellerTag = new Date().toDateString();
+setInterval(() => {
+  if (new Date().toDateString() === aktuellerTag) return;
+  aktuellerTag = new Date().toDateString();
+  wahl = new Date(); leeren();
+  kmonat.setTime(new Date().getTime()); kmonat.setDate(1); ladeTermine();
+  monat.setTime(new Date().getTime()); monat.setDate(1);
+  Object.keys(monatsSpeicher).forEach(k => delete monatsSpeicher[k]);
+  ladeMuell(); ladeWetter(); ladeVerlauf(); ladeStrom(); ladeWallbox();
+  server().laden();
+}, 30000);
+</script>
+<style>
+  /* Tablet quer: mehr Platz nutzen */
+  @media (min-width: 1000px) { body { max-width: 1280px; } }
+</style>
+<script>
+$('vollbild').onclick = () => {
+  const e = document.documentElement, hinweis = 'Vollbild wird hier vom Browser nicht erlaubt. Lege die Seite stattdessen auf den Startbildschirm oder nutze einen Kiosk-Modus.';
+  const aktiv = document.fullscreenElement || document.webkitFullscreenElement;
+  if (aktiv) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  const an = e.requestFullscreen || e.webkitRequestFullscreen;
+  if (!an) return alert(hinweis);
+  try { Promise.resolve(an.call(e)).catch(() => alert(hinweis)); } catch (x) { alert(hinweis); }
+};
+</script>
+<style>
+  .homegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; align-items: start; }
+  .homegrid .box { margin-bottom: 0; } .homegrid h2 { margin-top: 0; }
+  .hwtag { padding: 8px 0; border-bottom: 1px solid #d5e0db; cursor: pointer; } .hwtag:last-child { border-bottom: 0; }
+  .hwtag .gross { font-size: 1.4rem; }
+</style>
+<script>
+// Die Home-Ansicht spiegelt die Daten der anderen Reiter, damit nichts doppelt abgerufen wird
+function kopie(quelle, ziel) {
+  if (!quelle) return;
+  const html = quelle.outerHTML;
+  if (ziel.dataset.h === html) return; // nur bei Änderung neu zeichnen
+  ziel.dataset.h = html;
+  const c = quelle.cloneNode(true);
+  c.removeAttribute('id'); c.removeAttribute('hidden');
+  c.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  ziel.replaceChildren(c);
+}
+function homeUpdate() {
+  $('hStatus').textContent = $('status').textContent;
+  $('hAkku').textContent = '🔋 Akku ' + $('prozent').textContent + ' · ' + $('stand').textContent;
+  $('hBalken').value = $('balken').value;
+  $('hWallbox').textContent = '🔌 ' + $('wallbox').textContent;
+  kopie($('muellliste'), $('hMuell'));
+  kopie(document.querySelector('#strom .dunkel'), $('hStrom'));
+}
+function homeWetter(w) {
+  const d = w.daily;
+  $('hWetterInhalt').replaceChildren(...[0, 1].map(i => {
+    const [sym, text] = wm(d.weather_code[i]), p = d.precipitation_probability_max[i], mm = Math.round((d.precipitation_sum[i] || 0) * 10) / 10;
+    const z = el('div', '', 'hwtag');
+    z.append(el('strong', i === 0 ? 'Heute' : 'Morgen'), el('div', sym + ' ' + zahl1(d.temperature_2m_max[i]) + '° / ' + zahl1(d.temperature_2m_min[i]) + '°  ' + text, 'gross'),
+      el('div', '💧 ' + (p == null ? '' : p + ' % · ') + mm + ' mm · Wind bis ' + zahl1(d.wind_speed_10m_max[i]) + ' km/h', 'adresse'));
+    z.onclick = () => stunden(i);
+    return z;
+  }));
+}
+homeUpdate(); setInterval(homeUpdate, 3000);
+</script>
+<style>
+  /* Als App: Platz für Kamera-Ausschnitt und Statusleiste */
+  body { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+</style>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
