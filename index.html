@@ -52,7 +52,12 @@
 </style>
 </head>
 <body>
-<div style="display:flex;justify-content:space-between;align-items:center"><h1>🏠 Zuhause</h1><button id="vollbild" title="Vollbild">⛶ Vollbild</button></div>
+<script>
+// Eure Geräte: Kapazität des Hausspeichers und des Auto-Akkus in kWh
+const SPEICHER_KWH = 10, AUTO_KWH = 21, LADE_WIRKUNGSGRAD = 0.9;
+const deZahl = (n, k = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: k, maximumFractionDigits: k });
+</script>
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>🏠 Zuhause</h1><span><button id="wach" title="Bildschirm anlassen">💡 Display an</button> <button id="vollbild" title="Vollbild">⛶ Vollbild</button></span></div>
 <nav><button data-r="home" class="an">Home</button><button data-r="auto">E-Auto</button><button data-r="strom">Strom</button><button data-r="kalender">Kalender</button><button data-r="wetter">Wetter</button><button data-r="sonstiges">Sonstiges</button></nav>
 <section id="home">
   <div class="homegrid">
@@ -78,6 +83,11 @@
   <p id="wallbox">Wird geladen …</p>
   <div class="modus"><button data-m="manuell">Eingestellter Wert</button> <button data-m="ueberschuss">☀️ Überschuss</button></div>
   <p id="ueinfo"></p>
+  <h3>Ladeziel</h3>
+  <label>Auto laden um <strong id="zielanzeige">10 %</strong> <input id="zielprozent" type="range" min="5" max="100" step="5" value="10"></label>
+  <p id="zielkwh" class="adresse"></p>
+  <button id="zielgo">Laden mit Ziel starten</button> <button id="zielweg">Ziel löschen</button>
+  <p id="zielinfo"></p>
   <button data-w="start">▶ Starten</button> <button data-w="stop">⏸ Pause</button>
   <label>Ladeleistung: <strong id="wattanzeige">11 kW</strong> <input id="watt" type="range" min="1380" max="11040" step="10" value="11040"></label>
   <button data-w="strom">Leistung setzen</button>
@@ -250,7 +260,7 @@ function ladeStrom() {
     $('jPv').textContent = watt(s.pv); $('jHaus').textContent = watt(s.haus);
     $('jEin').textContent = '← ' + watt(ein ? s.netz : 0); $('jBez').textContent = '→ ' + watt(s.einspeisung ? 0 : s.netz);
     $('jLad').textContent = '↓ ' + watt(laedt ? s.speicher : 0); $('jEnt').textContent = '↑ ' + watt(entl ? s.speicher : 0);
-    $('jInfo').textContent = s.soc === null ? 'Batterie: noch nicht da' : 'Batterie ' + s.soc + ' % · ' + watt(s.speicher) + (laedt ? ' lädt' : entl ? ' entlädt' : '');
+    $('jInfo').textContent = s.soc === null ? 'Batterie: noch nicht da' : 'Batterie ' + s.soc + ' % (' + deZahl(s.soc / 100 * SPEICHER_KWH) + ' von ' + SPEICHER_KWH + ' kWh) · ' + watt(s.speicher) + (laedt ? ' lädt' : entl ? ' entlädt' : '');
     $('sstand').textContent = 'Stand: ' + f(s.zeit);
   }).withFailureHandler(e => { $('sstand').textContent = e.message; }).strom();
 }
@@ -295,7 +305,7 @@ function ladeEnergie() {
     $('ePv').textContent = kwh(w.pv); $('eHaus').textContent = kwh(w.haus);
     $('eEin').textContent = '← ' + kwh(w.einspeisung); $('eBez').textContent = '→ ' + kwh(w.bezug);
     $('eLad').textContent = '↓ ' + kwh(w.laden); $('eEnt').textContent = '↑ ' + kwh(w.entladen);
-    $('eInfo').textContent = 'Batterie';
+    $('eInfo').textContent = 'Batterie (' + SPEICHER_KWH + ' kWh)';
     titel(w.seit);
     $('efehler').textContent = '';
   }).withFailureHandler(e => { $('efehler').textContent = e.message; }).energie(gewaehlt, datum);
@@ -505,6 +515,8 @@ function ladeWallbox() {
     $('jAuto').textContent = watt(w.kw * 1000); zeige('hc', w.kw > 0);
     document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('an', b.dataset.m === w.modus));
     $('ueinfo').textContent = w.modus === 'ueberschuss' ? 'Überschussladen aktiv. ' + (w.info || 'Wartet auf den ersten Wert …') : '';
+    const z = w.ziel;
+    $('zielinfo').textContent = !z ? '' : 'Ladeziel aktiv: +' + z.prozent + ' %' + (z.basis === null ? ' (wartet auf Ladebeginn)' : ', noch ' + deZahl(Math.max(0, z.kwh - (w.kwh - z.basis))) + ' kWh aus der Wallbox');
     $('wallbox').textContent = w.status + ' · ' + zahl(w.kw) + ' kW · ' + zahl(w.kwh) + ' kWh in diesem Ladevorgang (Stand ' + f(w.zeit) + ')';
   }).withFailureHandler(e => { $('wallbox').textContent = e.message; }).wallbox();
 }
@@ -524,6 +536,18 @@ document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
 });
 document.querySelectorAll('[data-m]').forEach(b => b.onclick = () =>
   google.script.run.withSuccessHandler(ladeWallbox).withFailureHandler(e => { $('wmsg').textContent = e.message; }).modusSetzen(b.dataset.m));
+$('zielprozent').oninput = () => {
+  const p = Number($('zielprozent').value), akku = p / 100 * AUTO_KWH;
+  $('zielanzeige').textContent = p + ' %';
+  $('zielkwh').textContent = '= ' + deZahl(akku) + ' kWh im Akku (' + AUTO_KWH + ' kWh), aus der Wallbox etwa ' + deZahl(akku / LADE_WIRKUNGSGRAD) + ' kWh';
+};
+$('zielprozent').oninput();
+$('zielgo').onclick = () => {
+  $('wmsg').textContent = 'Wird gesendet …';
+  google.script.run.withSuccessHandler(() => { $('wmsg').textContent = 'Ladeziel gesetzt.'; ladeWallbox(); })
+    .withFailureHandler(e => { $('wmsg').textContent = e.message; }).ladeZielSetzen(Number($('zielprozent').value));
+};
+$('zielweg').onclick = () => google.script.run.withSuccessHandler(ladeWallbox).ladeZielLoeschen();
 ladeWallbox(); setInterval(ladeWallbox, 60000);
 </script>
 <script>
@@ -779,8 +803,30 @@ function homeWetter(w) {
 }
 homeUpdate(); setInterval(homeUpdate, 3000);
 </script>
+<script>
+// Verhindert, dass der Bildschirm ausgeht, solange die Seite offen ist (Wake Lock)
+let wachSperre = null;
+async function wachAn() {
+  try {
+    wachSperre = await navigator.wakeLock.request('screen');
+    wachSperre.addEventListener('release', () => { wachSperre = null; $('wach').textContent = '💡 Display an'; });
+    $('wach').textContent = '💡 Display an ✓';
+    return true;
+  } catch (e) { return false; }
+}
+$('wach').onclick = async () => {
+  if (wachSperre) { await wachSperre.release(); try { localStorage.setItem('wach', '0'); } catch (e) {} return; }
+  if (!('wakeLock' in navigator)) return alert('Dein Browser unterstützt das nicht. Nutze stattdessen die Einstellung "Aktiv lassen" in den Entwickleroptionen.');
+  if (await wachAn()) { try { localStorage.setItem('wach', '1'); } catch (e) {} }
+  else alert('Der Browser hat es abgelehnt. In der installierten App (GitHub) klappt es eher als in der Apps-Script-Seite.');
+};
+document.addEventListener('visibilitychange', () => {
+  let gewollt = false; try { gewollt = localStorage.getItem('wach') === '1'; } catch (e) {}
+  if (document.visibilityState === 'visible' && gewollt && !wachSperre && 'wakeLock' in navigator) wachAn();
+});
+try { if (localStorage.getItem('wach') === '1' && 'wakeLock' in navigator) wachAn(); } catch (e) {}
+</script>
 <style>
-  /* Als App: Platz für Kamera-Ausschnitt und Statusleiste */
   body { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 </style>
 <script>
