@@ -81,16 +81,23 @@ const deZahl = (n, k = 1) => n.toLocaleString('de-DE', { minimumFractionDigits: 
   <p id="akkumsg"></p>
   <h2>🔌 Wallbox</h2>
   <p id="wallbox">Wird geladen …</p>
-  <div class="modus"><button data-m="manuell">Eingestellter Wert</button> <button data-m="ueberschuss">☀️ Überschuss</button></div>
-  <p id="ueinfo"></p>
-  <h3>Ladeziel</h3>
-  <label>Auto laden um <strong id="zielanzeige">10 %</strong> <input id="zielprozent" type="range" min="5" max="100" step="5" value="10"></label>
-  <p id="zielkwh" class="adresse"></p>
-  <button id="zielgo">Laden mit Ziel starten</button> <button id="zielweg">Ziel löschen</button>
-  <p id="zielinfo"></p>
-  <button data-w="start">▶ Starten</button> <button data-w="stop">⏸ Pause</button>
-  <label>Ladeleistung: <strong id="wattanzeige">11 kW</strong> <input id="watt" type="range" min="1380" max="11040" step="10" value="11040"></label>
-  <button data-w="strom">Leistung setzen</button>
+  <div class="modus"><button data-a="manuell">Eingestellter Wert</button> <button data-a="ueberschuss">☀️ Überschuss</button> <button data-a="ziel">🎯 Ladeziel</button></div>
+  <div id="a-manuell" class="untermenue">
+    <button data-w="start">▶ Starten</button> <button data-w="stop">⏸ Pause</button>
+    <label>Ladeleistung: <strong id="wattanzeige">11 kW</strong> <input id="watt" type="range" min="1380" max="11040" step="10" value="11040"></label>
+    <button data-w="strom">Leistung setzen</button>
+  </div>
+  <div id="a-ueberschuss" class="untermenue" hidden>
+    <p id="ueinfo"></p>
+    <p class="adresse">Das Auto lädt automatisch mit dem Überschuss der Solaranlage, zwischen 7 und 20 Uhr.</p>
+  </div>
+  <div id="a-ziel" class="untermenue" hidden>
+    <label>Wie viel? Laden um <strong id="zielanzeige">10 %</strong> <input id="zielprozent" type="range" min="5" max="100" step="5" value="10"></label>
+    <p id="zielkwh" class="adresse"></p>
+    <label>Wie schnell? <strong id="zielwattanzeige">11 kW</strong> <input id="zielwatt" type="range" min="1380" max="11040" step="10" value="11040"></label>
+    <button id="zielgo">Laden mit Ziel starten</button> <button id="zielweg">Ziel löschen</button>
+    <p id="zielinfo"></p>
+  </div>
   <p id="wmsg"></p>
 </div>
 <div class="rechts">
@@ -509,11 +516,17 @@ function tagZeigen(tag, liste) {
 $('tagzu').onclick = () => $('tagfenster').close();
 </script>
 <script>
+let ansicht = null, serverModus = null;
+function ansichtZeigen(a) {
+  document.querySelectorAll('[data-a]').forEach(b => b.classList.toggle('an', b.dataset.a === a));
+  ['manuell', 'ueberschuss', 'ziel'].forEach(x => { $('a-' + x).hidden = x !== a; });
+}
 function ladeWallbox() {
   google.script.run.withSuccessHandler(w => {
     const zahl = n => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
     $('jAuto').textContent = watt(w.kw * 1000); zeige('hc', w.kw > 0);
-    document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('an', b.dataset.m === w.modus));
+    serverModus = w.modus;
+    if (ansicht === null) ansichtZeigen(w.modus === 'ueberschuss' ? 'ueberschuss' : w.ziel ? 'ziel' : 'manuell');
     $('ueinfo').textContent = w.modus === 'ueberschuss' ? 'Überschussladen aktiv. ' + (w.info || 'Wartet auf den ersten Wert …') : '';
     const z = w.ziel;
     $('zielinfo').textContent = !z ? '' : 'Ladeziel aktiv: +' + z.prozent + ' %' + (z.basis === null ? ' (wartet auf Ladebeginn)' : ', noch ' + deZahl(Math.max(0, z.kwh - (w.kwh - z.basis))) + ' kWh aus der Wallbox');
@@ -521,12 +534,13 @@ function ladeWallbox() {
   }).withFailureHandler(e => { $('wallbox').textContent = e.message; }).wallbox();
 }
 // bis 3,68 kW lädt die Wallbox einphasig, darüber dreiphasig (wie auf dem Server)
-$('watt').oninput = () => {
-  const w = Number($('watt').value), ein = w <= 3680;
-  const a = Math.min(16, Math.max(6, Math.round(w / (ein ? 230 : 690) * 10) / 10));
-  $('wattanzeige').textContent = (a * (ein ? 230 : 690) / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kW (' + (ein ? '1' : '3') + '-phasig)';
-};
-$('watt').oninput();
+function leistung(w) {
+  const ein = w <= 3680, a = Math.min(16, Math.max(6, Math.round(w / (ein ? 230 : 690) * 10) / 10));
+  return deZahl(a * (ein ? 230 : 690) / 1000) + ' kW (' + (ein ? '1' : '3') + '-phasig)';
+}
+$('watt').oninput = () => { $('wattanzeige').textContent = leistung(Number($('watt').value)); };
+$('zielwatt').oninput = () => { $('zielwattanzeige').textContent = leistung(Number($('zielwatt').value)); };
+$('watt').oninput(); $('zielwatt').oninput();
 document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
   $('wmsg').textContent = 'Wird gesendet …';
   google.script.run
@@ -534,8 +548,12 @@ document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
     .withFailureHandler(e => { $('wmsg').textContent = e.message; })
     .wallboxSteuern(b.dataset.w, Number($('watt').value));
 });
-document.querySelectorAll('[data-m]').forEach(b => b.onclick = () =>
-  google.script.run.withSuccessHandler(ladeWallbox).withFailureHandler(e => { $('wmsg').textContent = e.message; }).modusSetzen(b.dataset.m));
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+  ansicht = b.dataset.a;
+  ansichtZeigen(ansicht);
+  const modus = ansicht === 'ueberschuss' ? 'ueberschuss' : 'manuell';
+  if (modus !== serverModus) google.script.run.withSuccessHandler(ladeWallbox).withFailureHandler(e => { $('wmsg').textContent = e.message; }).modusSetzen(modus);
+});
 $('zielprozent').oninput = () => {
   const p = Number($('zielprozent').value), akku = p / 100 * AUTO_KWH;
   $('zielanzeige').textContent = p + ' %';
@@ -545,7 +563,7 @@ $('zielprozent').oninput();
 $('zielgo').onclick = () => {
   $('wmsg').textContent = 'Wird gesendet …';
   google.script.run.withSuccessHandler(() => { $('wmsg').textContent = 'Ladeziel gesetzt.'; ladeWallbox(); })
-    .withFailureHandler(e => { $('wmsg').textContent = e.message; }).ladeZielSetzen(Number($('zielprozent').value));
+    .withFailureHandler(e => { $('wmsg').textContent = e.message; }).ladeZielSetzen(Number($('zielprozent').value), Number($('zielwatt').value));
 };
 $('zielweg').onclick = () => google.script.run.withSuccessHandler(ladeWallbox).ladeZielLoeschen();
 ladeWallbox(); setInterval(ladeWallbox, 60000);
@@ -826,6 +844,9 @@ document.addEventListener('visibilitychange', () => {
 });
 try { if (localStorage.getItem('wach') === '1' && 'wakeLock' in navigator) wachAn(); } catch (e) {}
 </script>
+<style>
+  .untermenue { background: #f2f6f4; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
+</style>
 <style>
   body { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom)); }
 </style>
